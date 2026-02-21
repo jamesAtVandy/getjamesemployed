@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>get_james_employed.ai — Your Personal Job Hunting Agent</title>
+  <meta name="description"
+    content="Personal AI-powered job agent that scrapes Google Jobs & LinkedIn for tech internships and generates AI prompts to tailor your resume. Zero API costs." />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap"
+    rel="stylesheet">
+  <link rel="icon"
+    href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎯</text></svg>">
+  <link rel="stylesheet" href="/index.css" />
+</head>
+
+<body>
+  <div id="app">
+    <!-- Navigation -->
+    <nav id="navbar" class="navbar">
+      <div class="navbar-inner">
+        <a href="#/" class="navbar-brand">
+          <span class="brand-icon">🎯</span>
+          <span class="brand-text">get_james_<span class="brand-accent">employed</span>.ai</span>
+        </a>
+        <div class="navbar-links">
+          <a href="#/" class="nav-link" data-page="dashboard">
+            <span class="nav-icon">🏠</span> Dashboard
+          </a>
+          <a href="#/search" class="nav-link" data-page="search">
+            <span class="nav-icon">🔍</span> Find Jobs
+          </a>
+          <a href="#/profile" class="nav-link" data-page="profile">
+            <span class="nav-icon">📝</span> My Resume
+          </a>
+          <a href="#/tailor" class="nav-link" data-page="tailor">
+            <span class="nav-icon">🎯</span> Tailor
+          </a>
+        </div>
+        <div class="navbar-status" id="apiStatus"></div>
+      </div>
+    </nav>
+
+    <!-- Toast Container -->
+    <div id="toastContainer" class="toast-container"></div>
+
+    <!-- Main Content -->
+    <main id="pageContent" class="page-content">
+    </main>
+  </div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+
+</html>
