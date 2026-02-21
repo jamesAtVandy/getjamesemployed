@@ -15,7 +15,9 @@ export function renderTailor() {
   const prompts = state.currentPrompts;
   const isAnalyzing = state.isAnalyzing;
 
-  if (!job && !hasResume) return renderNoData();
+  const isFetchingJD = state.isFetchingJD;
+  const isUploading = state.isUploading;
+  const savedJobs = state.savedJobs || [];
 
   return `
     <div class="page-enter">
@@ -28,14 +30,32 @@ export function renderTailor() {
       <div class="card" style="padding: var(--space-lg); margin-bottom: var(--space-xl)">
         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-xl)">
           <div>
-            <h3 style="font-size: 0.9rem; font-weight: 700; color: var(--text-secondary); margin-bottom: var(--space-sm)">📋 Job Description</h3>
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--space-sm)">
+              <h3 style="font-size: 0.9rem; font-weight: 700; color: var(--text-secondary)">📋 Job Description</h3>
+              ${savedJobs.length > 0 ? `
+                <select class="input" style="width: auto; padding: 4px 8px; font-size: 0.75rem" onchange="window.__loadSavedJob(this.value)" ${isFetchingJD ? 'disabled' : ''}>
+                  <option value="">${isFetchingJD ? 'Fetching...' : '📥 Load Saved Job...'}</option>
+                  ${savedJobs.map(j => `<option value="${j.id}">${escapeHtml(j.title)} at ${escapeHtml(j.company)}</option>`).join('')}
+                </select>
+              ` : ''}
+            </div>
             ${job ? `<div style="margin-bottom:var(--space-sm)"><strong style="color:var(--text-primary)">${escapeHtml(job.title)}</strong><span style="color:var(--accent-tertiary)"> at ${escapeHtml(job.company)}</span></div>` : ''}
-            <textarea class="input" id="jobDescInput" rows="6" placeholder="Paste a job description here..." style="font-size: 0.8rem; line-height: 1.7">${escapeHtml(state.currentJobDesc || job?.description || job?.descriptionSnippet || '')}</textarea>
+            <textarea class="input" id="jobDescInput" rows="6" placeholder="Paste a job description here, or select a saved job above to auto-fetch..." style="font-size: 0.8rem; line-height: 1.7" ${isFetchingJD ? 'disabled' : ''}>${escapeHtml(state.currentJobDesc || job?.description || job?.descriptionSnippet || '')}</textarea>
           </div>
           <div>
-            <h3 style="font-size: 0.9rem; font-weight: 700; color: var(--text-secondary); margin-bottom: var(--space-sm)">📄 Your Resume</h3>
-            ${hasResume ? `<div style="font-size:0.8rem;color:var(--text-muted);margin-bottom:var(--space-sm)">Loaded from profile (${profile.resume.length} chars)</div>` : ''}
-            <textarea class="input" id="resumeInput" rows="6" placeholder="Paste your resume here, or load it from My Resume page..." style="font-size: 0.8rem; line-height: 1.7">${escapeHtml(state.currentResume || (hasResume ? profile.resume : ''))}</textarea>
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--space-sm)">
+              <h3 style="font-size: 0.9rem; font-weight: 700; color: var(--text-secondary)">📄 Your Resume</h3>
+              <div style="position: relative; overflow: hidden; display: inline-block;">
+                <button class="btn btn-ghost" style="padding: 4px 8px; font-size: 0.75rem" ${isUploading ? 'disabled' : ''}>
+                  ${isUploading ? '⏳ Parsing...' : '📎 Upload PDF/DOCX'}
+                </button>
+                <input type="file" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" 
+                       style="position: absolute; top: 0; left: 0; opacity: 0; cursor: pointer; height: 100%; width: 100%" 
+                       onchange="window.__uploadResume(this)" ${isUploading ? 'disabled' : ''} />
+              </div>
+            </div>
+            ${hasResume && !state.currentResume ? `<div style="font-size:0.8rem;color:var(--text-muted);margin-bottom:var(--space-sm)">Loaded from profile (${profile.resume.length} chars)</div>` : ''}
+            <textarea class="input" id="resumeInput" rows="6" placeholder="Paste your resume here, or click to upload a PDF/DOCX file..." style="font-size: 0.8rem; line-height: 1.7" ${isUploading ? 'disabled' : ''}>${escapeHtml(state.currentResume || (hasResume ? profile.resume : ''))}</textarea>
           </div>
         </div>
         <div style="display: flex; gap: var(--space-md); margin-top: var(--space-lg); flex-wrap: wrap">
@@ -371,6 +391,74 @@ export function initTailorEvents() {
       };
       if (text.includes(mapping[tab] || tab)) t.classList.add('active');
     });
+  };
+
+  window.__loadSavedJob = async (jobId) => {
+    if (!jobId) return;
+    const job = (state.savedJobs || []).find(j => j.id === jobId);
+    if (!job) return;
+
+    if (job.description && job.description.length > 350 && job.description !== job.descriptionSnippet) {
+      // We already have the full description
+      state.currentJobDesc = job.description;
+      state.selectedJob = job;
+      saveState();
+      rerender();
+      showToast('Filled job description from saved data', 'success');
+      return;
+    }
+
+    if (!job.url) {
+      showToast('No URL available to fetch description', 'warning');
+      return;
+    }
+
+    state.isFetchingJD = true;
+    rerender();
+    showToast(`Fetching full job description invisibly via Puppeteer...`, 'info');
+
+    try {
+      const res = await api.getJobDescription(job.url);
+      if (res.success && res.description) {
+        state.currentJobDesc = res.description;
+        job.description = res.description; // Update saved job
+        state.selectedJob = job;
+        saveState();
+        showToast('Successfully auto-fetched full description!', 'success');
+      } else {
+        showToast('Could not fetch description from URL. Please copy/paste.', 'warning');
+      }
+    } catch (err) {
+      showToast('Failed to fetch JD: ' + err.message, 'error');
+    } finally {
+      state.isFetchingJD = false;
+      rerender();
+    }
+  };
+
+  window.__uploadResume = async (input) => {
+    const file = input.files && input.files[0];
+    if (!file) return;
+
+    state.isUploading = true;
+    rerender();
+    showToast('Uploading and parsing resume...', 'info');
+
+    try {
+      const res = await api.uploadResume(file);
+      if (res.success && res.text) {
+        state.currentResume = res.text;
+        saveState();
+        showToast('Resume parsed successfully!', 'success');
+      } else {
+        showToast('Failed to extract text from file', 'error');
+      }
+    } catch (err) {
+      showToast('Upload failed: ' + err.message, 'error');
+    } finally {
+      state.isUploading = false;
+      rerender();
+    }
   };
 
   window.__runAnalysis = async () => {

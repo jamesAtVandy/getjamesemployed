@@ -868,8 +868,9 @@ export async function scrapeJobDescription(jobUrl) {
 // =============================================================================
 
 export async function searchJobs(query, location = 'United States', options = {}) {
-    const sources = options.sources || ['google', 'linkedin', 'indeed'];
-    const limit = options.limit || 50;
+    // User requested to prioritize Google and LinkedIn, excluding Indeed
+    const sources = options.sources || ['google', 'linkedin'];
+    const limit = options.limit || 150; // Increased volume
 
     emitProgress('search_start', { query, location, sources });
 
@@ -927,7 +928,7 @@ export async function searchMultipleQueries(location = 'United States', queries 
         console.log(`[Scraper] 🔄 Batch ${batchNum}/${totalBatches}: "${batch.join('", "')}"`);
 
         const batchResults = await Promise.allSettled(
-            batch.map(q => searchJobs(q, location, { limit: 20 }))
+            batch.map(q => searchJobs(q, location, { limit: 60 })) // Increased from 20 to 60 per query
         );
 
         batchResults.forEach(r => {

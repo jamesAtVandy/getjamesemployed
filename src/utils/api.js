@@ -6,8 +6,15 @@ const API_BASE = '/api';
 
 async function request(endpoint, options = {}) {
     const url = `${API_BASE}${endpoint}`;
-    const config = { headers: { 'Content-Type': 'application/json' }, ...options };
-    if (config.body && typeof config.body === 'object') config.body = JSON.stringify(config.body);
+    const config = { ...options };
+
+    // Set JSON headers and stringify body ONLY if it's not FormData
+    if (!(config.body instanceof FormData)) {
+        config.headers = { 'Content-Type': 'application/json', ...(config.headers || {}) };
+        if (config.body && typeof config.body === 'object') {
+            config.body = JSON.stringify(config.body);
+        }
+    }
 
     const response = await fetch(url, config);
     const data = await response.json();
@@ -34,6 +41,11 @@ export const api = {
     // Resume
     analyzeResume: (resume, jobDescription) => request('/resume/analyze', { method: 'POST', body: { resume, jobDescription } }),
     generatePrompt: (resume, jobDescription) => request('/resume/prompt', { method: 'POST', body: { resume, jobDescription } }),
+    uploadResume: (file) => {
+        const formData = new FormData();
+        formData.append('resume', file);
+        return request('/resume/upload', { method: 'POST', body: formData });
+    },
 };
 
 export default api;

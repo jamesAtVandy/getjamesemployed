@@ -20,6 +20,8 @@ function loadState() {
             const parsed = JSON.parse(saved);
             parsed.searchLoading = false;
             parsed.isAnalyzing = false;
+            parsed.isFetchingJD = false;
+            parsed.isUploading = false;
             return parsed;
         }
     } catch (e) {
@@ -44,6 +46,8 @@ export function saveState() {
         const toSave = { ...state };
         delete toSave.searchLoading;
         delete toSave.isAnalyzing;
+        delete toSave.isFetchingJD;
+        delete toSave.isUploading;
         localStorage.setItem(STATE_KEY, JSON.stringify(toSave));
     } catch (e) {
         console.warn('Failed to save state:', e);

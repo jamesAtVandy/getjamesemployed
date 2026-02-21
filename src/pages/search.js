@@ -7,7 +7,7 @@ import { state, showToast, saveState } from '../main.js';
 
 let expandedJobId = null;
 let sortBy = 'relevance'; // relevance | date | company
-let filterSource = 'all'; // all | google | linkedin | indeed
+let filterSource = 'all'; // all | google | linkedin
 
 export function renderSearch() {
   const jobs = getFilteredJobs();
@@ -21,7 +21,7 @@ export function renderSearch() {
     <div class="page-enter">
       <div class="section-header">
         <h2>🔍 Find Tech Internships</h2>
-        <p>Scrapes Google Jobs, LinkedIn, and Indeed in real-time using Puppeteer</p>
+        <p>Scrapes Google Jobs and LinkedIn in real-time using Puppeteer</p>
       </div>
 
       <!-- Search Bar -->
@@ -80,7 +80,6 @@ export function renderSearch() {
               <button class="btn ${filterSource === 'all' ? 'btn-primary' : 'btn-ghost'}" onclick="window.__setFilter('all')" style="padding: 4px 12px; font-size: 0.75rem">All (${allJobs.length})</button>
               ${countBySource(allJobs, 'Google Jobs') > 0 ? `<button class="btn ${filterSource === 'google' ? 'btn-primary' : 'btn-ghost'}" onclick="window.__setFilter('google')" style="padding: 4px 12px; font-size: 0.75rem">🔍 Google (${countBySource(allJobs, 'Google Jobs')})</button>` : ''}
               ${countBySource(allJobs, 'LinkedIn') > 0 ? `<button class="btn ${filterSource === 'linkedin' ? 'btn-primary' : 'btn-ghost'}" onclick="window.__setFilter('linkedin')" style="padding: 4px 12px; font-size: 0.75rem">💼 LinkedIn (${countBySource(allJobs, 'LinkedIn')})</button>` : ''}
-              ${countBySource(allJobs, 'Indeed') > 0 ? `<button class="btn ${filterSource === 'indeed' ? 'btn-primary' : 'btn-ghost'}" onclick="window.__setFilter('indeed')" style="padding: 4px 12px; font-size: 0.75rem">📋 Indeed (${countBySource(allJobs, 'Indeed')})</button>` : ''}
             </div>
             <div style="display: flex; align-items: center; gap: var(--space-md)">
               <span style="font-size: 0.8rem; color: var(--text-muted)">Sort:</span>
@@ -119,7 +118,6 @@ function getFilteredJobs() {
   // Filter by source
   if (filterSource === 'google') jobs = jobs.filter(j => j.source === 'Google Jobs');
   else if (filterSource === 'linkedin') jobs = jobs.filter(j => j.source === 'LinkedIn');
-  else if (filterSource === 'indeed') jobs = jobs.filter(j => j.source === 'Indeed');
 
   // Sort
   if (sortBy === 'company') jobs.sort((a, b) => a.company.localeCompare(b.company));
